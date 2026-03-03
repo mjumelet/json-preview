@@ -1,0 +1,104 @@
+{
+  "name": "JSON Preview",
+  "version": "1.0.0",
+  "description": "A macOS Quick Look extension for interactive JSON previews",
+  "author": {
+    "name": "Maurice Jumelet",
+    "email": "hello@example.com",
+    "links": {
+      "github": "https://github.com/mauricejumelet",
+      "website": "https://example.com"
+    }
+  },
+  "features": [
+    "Syntax highlighting",
+    "Collapsible tree view",
+    "Search with navigation",
+    "Dark mode support",
+    "Copy prettified JSON"
+  ],
+  "config": {
+    "maxFileSize": 10485760,
+    "supportedTypes": ["public.json"],
+    "theme": {
+      "light": {
+        "background": "#ffffff",
+        "text": "#1e1e1e",
+        "keys": "#0451a5",
+        "strings": "#0a7e1f",
+        "numbers": "#d18616"
+      },
+      "dark": {
+        "background": "#1e1e1e",
+        "text": "#d4d4d4",
+        "keys": "#9cdcfe",
+        "strings": "#ce9178",
+        "numbers": "#b5cea8"
+      }
+    },
+    "performance": {
+      "autoCollapseDepth": 3,
+      "nodeThreshold": 5000
+    }
+  },
+  "sampleData": {
+    "users": [
+      {
+        "id": 1,
+        "name": "Alice",
+        "active": true,
+        "score": 98.5,
+        "tags": ["admin", "developer"],
+        "metadata": null
+      },
+      {
+        "id": 2,
+        "name": "Bob",
+        "active": false,
+        "score": 72.3,
+        "tags": ["viewer"],
+        "metadata": {
+          "lastLogin": "2025-01-15T10:30:00Z",
+          "preferences": {
+            "theme": "dark",
+            "notifications": true,
+            "language": "en"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "name": "Charlie",
+        "active": true,
+        "score": 85.0,
+        "tags": ["developer", "tester"],
+        "metadata": {
+          "lastLogin": "2025-02-20T14:15:00Z",
+          "preferences": {
+            "theme": "light",
+            "notifications": false,
+            "language": "nl"
+          }
+        }
+      }
+    ],
+    "emptyObject": {},
+    "emptyArray": [],
+    "nestedArrays": [[1, 2], [3, [4, 5]], [6]],
+    "unicodeText": "Hello \u4e16\u754c \ud83c\udf0d",
+    "specialChars": "Line 1\nLine 2\tTabbed\nPath: C:\\Users\\test",
+    "longString": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.",
+    "numbers": {
+      "integer": 42,
+      "negative": -17,
+      "float": 3.14159,
+      "scientific": 1.23e10,
+      "zero": 0
+    },
+    "booleans": {
+      "trueValue": true,
+      "falseValue": false
+    },
+    "nullValue": null
+  }
+}

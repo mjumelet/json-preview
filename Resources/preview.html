@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Preview</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f5;
+    --bg-toolbar: #fafafa;
+    --border: #e0e0e0;
+    --text: #1e1e1e;
+    --text-secondary: #666666;
+    --key-color: #0451a5;
+    --string-color: #0a7e1f;
+    --number-color: #d18616;
+    --bool-color: #7c4dff;
+    --null-color: #999999;
+    --bracket-color: #555555;
+    --badge-bg: #e8e8e8;
+    --badge-text: #666666;
+    --highlight-bg: #fff3cd;
+    --highlight-active: #ffc107;
+    --guide-color: #e8e8e8;
+    --toggle-hover: #e0e0e0;
+    --search-bg: #ffffff;
+    --button-bg: #f0f0f0;
+    --button-hover: #e0e0e0;
+    --scrollbar-thumb: #c0c0c0;
+    --scrollbar-track: transparent;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1e;
+      --bg-secondary: #252526;
+      --bg-toolbar: #2d2d2d;
+      --border: #404040;
+      --text: #d4d4d4;
+      --text-secondary: #999999;
+      --key-color: #9cdcfe;
+      --string-color: #ce9178;
+      --number-color: #b5cea8;
+      --bool-color: #c586c0;
+      --null-color: #6a6a6a;
+      --bracket-color: #aaaaaa;
+      --badge-bg: #3c3c3c;
+      --badge-text: #999999;
+      --highlight-bg: #5c4a1e;
+      --highlight-active: #8a6d1b;
+      --guide-color: #333333;
+      --toggle-hover: #3c3c3c;
+      --search-bg: #3c3c3c;
+      --button-bg: #3c3c3c;
+      --button-hover: #4a4a4a;
+      --scrollbar-thumb: #555555;
+      --scrollbar-track: transparent;
+    }
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-toolbar);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .search-container {
+    display: flex;
+    align-items: center;
+    background: var(--search-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 8px;
+    flex: 1;
+    min-width: 180px;
+    max-width: 360px;
+  }
+
+  .search-container svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: var(--text-secondary);
+  }
+
+  .search-container input {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    padding: 5px 6px;
+    width: 100%;
+    font-family: inherit;
+  }
+
+  .search-container input::placeholder {
+    color: var(--text-secondary);
+  }
+
+  .search-info {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .search-nav {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .search-nav button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 3px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+  }
+
+  .search-nav button:hover {
+    background: var(--toggle-hover);
+  }
+
+  .search-nav button svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: var(--button-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+
+  .btn:hover {
+    background: var(--button-hover);
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+
+  .file-info {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-left: auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 300px;
+  }
+
+  /* Tree */
+  .tree-container {
+    flex: 1;
+    overflow: auto;
+    padding: 12px 16px;
+    font-family: "SF Mono", "Menlo", "Monaco", "Consolas", monospace;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .tree-container::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .tree-container::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .tree-container::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .node {
+    position: relative;
+  }
+
+  .node-line {
+    display: flex;
+    align-items: flex-start;
+    padding: 1px 0;
+    cursor: default;
+    border-radius: 3px;
+  }
+
+  .node-line:hover {
+    background: var(--bg-secondary);
+  }
+
+  .toggle {
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-top: 2px;
+    border-radius: 3px;
+    color: var(--text-secondary);
+    transition: transform 0.12s ease;
+  }
+
+  .toggle:hover {
+    background: var(--toggle-hover);
+  }
+
+  .toggle svg {
+    width: 10px;
+    height: 10px;
+    fill: currentColor;
+  }
+
+  .toggle.collapsed {
+    transform: rotate(-90deg);
+  }
+
+  .toggle-placeholder {
+    width: 16px;
+    flex-shrink: 0;
+  }
+
+  .indent {
+    display: inline-block;
+    width: 20px;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .indent::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--guide-color);
+  }
+
+  .key {
+    color: var(--key-color);
+    margin-right: 0;
+  }
+
+  .colon {
+    color: var(--text-secondary);
+    margin-right: 6px;
+  }
+
+  .string { color: var(--string-color); }
+  .number { color: var(--number-color); }
+  .boolean { color: var(--bool-color); }
+  .null { color: var(--null-color); font-style: italic; }
+  .bracket { color: var(--bracket-color); }
+
+  .comma {
+    color: var(--text-secondary);
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    color: var(--badge-text);
+    background: var(--badge-bg);
+    padding: 0 5px;
+    border-radius: 8px;
+    margin-left: 6px;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .children {
+    overflow: hidden;
+  }
+
+  .children.collapsed {
+    display: none;
+  }
+
+  .highlight {
+    background: var(--highlight-bg);
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+
+  .highlight-active {
+    background: var(--highlight-active);
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+
+  .hidden-by-search {
+    display: none;
+  }
+
+  /* Copy toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: var(--bg-toolbar);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="search-container">
+    <svg viewBox="0 0 16 16"><path d="M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Zm-.82 4.74a6 6 0 1 1 1.06-1.06l3.04 3.04a.75.75 0 1 1-1.06 1.06l-3.04-3.04Z"/></svg>
+    <input type="text" id="searchInput" placeholder="Search keys and values..." />
+    <span class="search-info" id="searchInfo"></span>
+    <div class="search-nav">
+      <button id="prevMatch" title="Previous match (Shift+Enter)">
+        <svg viewBox="0 0 16 16"><path d="M3.22 9.78a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1-1.06 1.06L8 6.06 4.28 9.78a.75.75 0 0 1-1.06 0Z"/></svg>
+      </button>
+      <button id="nextMatch" title="Next match (Enter)">
+        <svg viewBox="0 0 16 16"><path d="M12.78 6.22a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.22 7.28a.75.75 0 0 1 1.06-1.06L8 9.94l3.72-3.72a.75.75 0 0 1 1.06 0Z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <button class="btn" id="expandAll" title="Expand all nodes">
+    <svg viewBox="0 0 16 16"><path d="M1 3.75A.75.75 0 0 1 1.75 3h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 3.75Zm2 4A.75.75 0 0 1 3.75 7h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 3 7.75Zm4 4a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1-.75-.75Z"/></svg>
+    Expand All
+  </button>
+
+  <button class="btn" id="collapseAll" title="Collapse all nodes">
+    <svg viewBox="0 0 16 16"><path d="M7 3.75A.75.75 0 0 1 7.75 3h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 7 3.75Zm-4 4A.75.75 0 0 1 3.75 7h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 3 7.75ZM1 11.75a.75.75 0 0 1 .75-.75h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1-.75-.75Z"/></svg>
+    Collapse All
+  </button>
+
+  <button class="btn" id="copyBtn" title="Copy prettified JSON to clipboard">
+    <svg viewBox="0 0 16 16"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25ZM5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+    Copy Prettified
+  </button>
+
+  <span class="file-info" id="fileInfo"></span>
+</div>
+
+<div class="tree-container" id="treeContainer"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  // --- Decode Base64 data injected by Swift ---
+  function decodeBase64UTF8(b64) {
+    var binStr = atob(b64);
+    var bytes = new Uint8Array(binStr.length);
+    for (var i = 0; i < binStr.length; i++) {
+      bytes[i] = binStr.charCodeAt(i);
+    }
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+
+  var rawJSON = decodeBase64UTF8(window.__JSON_BASE64 || "e30=");
+  var fileName = window.__FILE_NAME || "";
+  var fileSize = window.__FILE_SIZE || "";
+
+  // --- State ---
+  let jsonData;
+  let totalNodes = 0;
+  let searchMatches = [];
+  let currentMatchIndex = -1;
+  let debounceTimer = null;
+  let autoCollapse = false;
+
+  try {
+    jsonData = JSON.parse(rawJSON);
+  } catch (e) {
+    document.getElementById("treeContainer").textContent = "Error parsing JSON: " + e.message;
+    return;
+  }
+
+  const typeSummary = getTypeSummary(jsonData);
+  totalNodes = countNodes(jsonData);
+  autoCollapse = totalNodes > 5000;
+  document.getElementById("fileInfo").textContent = fileName + "  \u00B7  " + fileSize + "  \u00B7  " + typeSummary;
+
+  function escapeHTML(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function getTypeSummary(data) {
+    if (Array.isArray(data)) {
+      return "Array with " + data.length + " items";
+    } else if (data !== null && typeof data === "object") {
+      const keys = Object.keys(data);
+      return "Object with " + keys.length + " keys";
+    } else {
+      return typeof data;
+    }
+  }
+
+  function countNodes(data) {
+    if (data === null || typeof data !== "object") return 1;
+    let count = 1;
+    const items = Array.isArray(data) ? data : Object.values(data);
+    for (const item of items) {
+      count += countNodes(item);
+    }
+    return count;
+  }
+
+  // --- Build tree ---
+  function buildTree(data, key, depth, isLast, parentIsArray) {
+    const node = document.createElement("div");
+    node.className = "node";
+    node.dataset.depth = depth;
+
+    const isExpandable = data !== null && typeof data === "object";
+    const isArray = Array.isArray(data);
+    const children = isExpandable ? (isArray ? data : Object.entries(data)) : null;
+    const itemCount = children ? (isArray ? children.length : children.length) : 0;
+
+    // Node line
+    const line = document.createElement("div");
+    line.className = "node-line";
+
+    // Indentation
+    for (let i = 0; i < depth; i++) {
+      const indent = document.createElement("span");
+      indent.className = "indent";
+      line.appendChild(indent);
+    }
+
+    // Toggle or placeholder
+    if (isExpandable) {
+      const toggle = document.createElement("span");
+      toggle.className = "toggle";
+      toggle.innerHTML = '<svg viewBox="0 0 16 16"><path d="M12.78 6.22a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L3.22 7.28a.75.75 0 0 1 1.06-1.06L8 9.94l3.72-3.72a.75.75 0 0 1 1.06 0Z"/></svg>';
+      toggle.addEventListener("click", function(e) {
+        e.stopPropagation();
+        toggleNode(node);
+      });
+      line.appendChild(toggle);
+    } else {
+      const ph = document.createElement("span");
+      ph.className = "toggle-placeholder";
+      line.appendChild(ph);
+    }
+
+    // Content
+    const content = document.createElement("span");
+    content.className = "node-content";
+
+    // Key
+    if (key !== null) {
+      const keySpan = document.createElement("span");
+      keySpan.className = "key";
+      keySpan.dataset.searchable = "true";
+      if (parentIsArray) {
+        keySpan.textContent = key;
+      } else {
+        keySpan.textContent = '"' + key + '"';
+      }
+      content.appendChild(keySpan);
+
+      const colon = document.createElement("span");
+      colon.className = "colon";
+      colon.textContent = ": ";
+      content.appendChild(colon);
+    }
+
+    if (isExpandable) {
+      // Opening bracket
+      const openBracket = document.createElement("span");
+      openBracket.className = "bracket open-bracket";
+      openBracket.textContent = isArray ? "[" : "{";
+      content.appendChild(openBracket);
+
+      // Badge (shown when collapsed)
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = itemCount + (itemCount === 1 ? " item" : " items");
+      badge.style.display = "none";
+      content.appendChild(badge);
+
+      // Closing bracket inline (shown when collapsed)
+      const closeBracketInline = document.createElement("span");
+      closeBracketInline.className = "bracket close-bracket-inline";
+      closeBracketInline.textContent = isArray ? "]" : "}";
+      closeBracketInline.style.display = "none";
+      content.appendChild(closeBracketInline);
+
+      // Comma after collapsed bracket
+      if (!isLast) {
+        const commaInline = document.createElement("span");
+        commaInline.className = "comma comma-inline";
+        commaInline.textContent = ",";
+        commaInline.style.display = "none";
+        content.appendChild(commaInline);
+      }
+
+      line.appendChild(content);
+      node.appendChild(line);
+
+      // Children container
+      const childContainer = document.createElement("div");
+      childContainer.className = "children";
+
+      if (isArray) {
+        data.forEach(function(item, i) {
+          childContainer.appendChild(buildTree(item, i, depth + 1, i === data.length - 1, true));
+        });
+      } else {
+        const entries = Object.entries(data);
+        entries.forEach(function(entry, i) {
+          childContainer.appendChild(buildTree(entry[1], entry[0], depth + 1, i === entries.length - 1, false));
+        });
+      }
+
+      node.appendChild(childContainer);
+
+      // Closing bracket line
+      const closeLine = document.createElement("div");
+      closeLine.className = "node-line close-line";
+      for (let i = 0; i < depth; i++) {
+        const indent = document.createElement("span");
+        indent.className = "indent";
+        closeLine.appendChild(indent);
+      }
+      const ph = document.createElement("span");
+      ph.className = "toggle-placeholder";
+      closeLine.appendChild(ph);
+
+      const closeBracket = document.createElement("span");
+      closeBracket.className = "bracket";
+      closeBracket.textContent = isArray ? "]" : "}";
+      closeLine.appendChild(closeBracket);
+
+      if (!isLast) {
+        const comma = document.createElement("span");
+        comma.className = "comma";
+        comma.textContent = ",";
+        closeLine.appendChild(comma);
+      }
+
+      node.appendChild(closeLine);
+
+      // Auto-collapse deep nodes for large files
+      if (autoCollapse && depth >= 3) {
+        collapseNode(node);
+      }
+    } else {
+      // Primitive value
+      const valueSpan = document.createElement("span");
+      valueSpan.dataset.searchable = "true";
+
+      if (data === null) {
+        valueSpan.className = "null";
+        valueSpan.textContent = "null";
+      } else if (typeof data === "string") {
+        valueSpan.className = "string";
+        valueSpan.textContent = '"' + escapeHTML(data) + '"';
+      } else if (typeof data === "number") {
+        valueSpan.className = "number";
+        valueSpan.textContent = String(data);
+      } else if (typeof data === "boolean") {
+        valueSpan.className = "boolean";
+        valueSpan.textContent = String(data);
+      }
+
+      content.appendChild(valueSpan);
+
+      if (!isLast) {
+        const comma = document.createElement("span");
+        comma.className = "comma";
+        comma.textContent = ",";
+        content.appendChild(comma);
+      }
+
+      line.appendChild(content);
+      node.appendChild(line);
+    }
+
+    return node;
+  }
+
+  // --- Toggle ---
+  function toggleNode(node) {
+    const childContainer = node.querySelector(":scope > .children");
+    const closeLine = node.querySelector(":scope > .close-line");
+    const toggle = node.querySelector(":scope > .node-line > .toggle");
+    const badge = node.querySelector(":scope > .node-line .badge");
+    const closeInline = node.querySelector(":scope > .node-line .close-bracket-inline");
+    const commaInline = node.querySelector(":scope > .node-line .comma-inline");
+
+    if (!childContainer) return;
+
+    const isCollapsed = childContainer.classList.contains("collapsed");
+    if (isCollapsed) {
+      expandNode(node);
+    } else {
+      collapseNode(node);
+    }
+  }
+
+  function collapseNode(node) {
+    const childContainer = node.querySelector(":scope > .children");
+    const closeLine = node.querySelector(":scope > .close-line");
+    const toggle = node.querySelector(":scope > .node-line > .toggle");
+    const badge = node.querySelector(":scope > .node-line .badge");
+    const closeInline = node.querySelector(":scope > .node-line .close-bracket-inline");
+    const commaInline = node.querySelector(":scope > .node-line .comma-inline");
+
+    if (!childContainer || childContainer.classList.contains("collapsed")) return;
+
+    childContainer.classList.add("collapsed");
+    if (closeLine) closeLine.style.display = "none";
+    if (toggle) toggle.classList.add("collapsed");
+    if (badge) badge.style.display = "inline-block";
+    if (closeInline) closeInline.style.display = "inline";
+    if (commaInline) commaInline.style.display = "inline";
+  }
+
+  function expandNode(node) {
+    const childContainer = node.querySelector(":scope > .children");
+    const closeLine = node.querySelector(":scope > .close-line");
+    const toggle = node.querySelector(":scope > .node-line > .toggle");
+    const badge = node.querySelector(":scope > .node-line .badge");
+    const closeInline = node.querySelector(":scope > .node-line .close-bracket-inline");
+    const commaInline = node.querySelector(":scope > .node-line .comma-inline");
+
+    if (!childContainer || !childContainer.classList.contains("collapsed")) return;
+
+    childContainer.classList.remove("collapsed");
+    if (closeLine) closeLine.style.display = "";
+    if (toggle) toggle.classList.remove("collapsed");
+    if (badge) badge.style.display = "none";
+    if (closeInline) closeInline.style.display = "none";
+    if (commaInline) commaInline.style.display = "none";
+  }
+
+  function expandAll() {
+    document.querySelectorAll(".node").forEach(expandNode);
+  }
+
+  function collapseAll() {
+    const nodes = document.querySelectorAll(".node");
+    nodes.forEach(function(node) {
+      if (parseInt(node.dataset.depth) > 0) {
+        collapseNode(node);
+      }
+    });
+  }
+
+  // --- Expand ancestors ---
+  function expandAncestors(el) {
+    let parent = el.parentElement;
+    while (parent && parent.id !== "treeContainer") {
+      if (parent.classList.contains("children") && parent.classList.contains("collapsed")) {
+        const node = parent.parentElement;
+        if (node) expandNode(node);
+      }
+      parent = parent.parentElement;
+    }
+  }
+
+  // --- Search ---
+  function performSearch(query) {
+    // Clear previous highlights
+    clearSearch();
+
+    if (!query || query.length === 0) {
+      document.getElementById("searchInfo").textContent = "";
+      // Show all nodes
+      document.querySelectorAll(".hidden-by-search").forEach(function(el) {
+        el.classList.remove("hidden-by-search");
+      });
+      return;
+    }
+
+    const lowerQuery = query.toLowerCase();
+    const searchableElements = document.querySelectorAll("[data-searchable]");
+    searchMatches = [];
+
+    searchableElements.forEach(function(el) {
+      const text = el.textContent.toLowerCase();
+      if (text.includes(lowerQuery)) {
+        // Highlight matches within text
+        highlightText(el, query);
+        searchMatches.push(el);
+      }
+    });
+
+    if (searchMatches.length > 0) {
+      currentMatchIndex = 0;
+      updateSearchInfo();
+      goToMatch(0);
+    } else {
+      currentMatchIndex = -1;
+      document.getElementById("searchInfo").textContent = "No matches";
+    }
+  }
+
+  function highlightText(el, query) {
+    const text = el.textContent;
+    const lowerText = text.toLowerCase();
+    const lowerQuery = query.toLowerCase();
+    let result = "";
+    let lastIndex = 0;
+
+    let idx = lowerText.indexOf(lowerQuery, lastIndex);
+    while (idx !== -1) {
+      result += escapeHTML(text.substring(lastIndex, idx));
+      result += '<mark class="highlight">' + escapeHTML(text.substring(idx, idx + query.length)) + '</mark>';
+      lastIndex = idx + query.length;
+      idx = lowerText.indexOf(lowerQuery, lastIndex);
+    }
+    result += escapeHTML(text.substring(lastIndex));
+
+    el.innerHTML = result;
+  }
+
+  function clearSearch() {
+    // Restore original text from innerHTML back to textContent
+    searchMatches.forEach(function(el) {
+      el.textContent = el.textContent;
+    });
+    searchMatches = [];
+    currentMatchIndex = -1;
+
+    // Remove active highlights
+    document.querySelectorAll(".highlight-active").forEach(function(el) {
+      el.classList.remove("highlight-active");
+      el.classList.add("highlight");
+    });
+  }
+
+  function updateSearchInfo() {
+    if (searchMatches.length > 0) {
+      document.getElementById("searchInfo").textContent =
+        (currentMatchIndex + 1) + " / " + searchMatches.length;
+    } else {
+      document.getElementById("searchInfo").textContent = "";
+    }
+  }
+
+  function goToMatch(index) {
+    if (searchMatches.length === 0) return;
+
+    // Remove previous active
+    document.querySelectorAll(".highlight-active").forEach(function(el) {
+      el.classList.remove("highlight-active");
+      el.classList.add("highlight");
+    });
+
+    currentMatchIndex = index;
+    const el = searchMatches[currentMatchIndex];
+
+    // Expand ancestors
+    expandAncestors(el);
+
+    // Set active highlight
+    const marks = el.querySelectorAll("mark.highlight");
+    if (marks.length > 0) {
+      marks[0].classList.remove("highlight");
+      marks[0].classList.add("highlight-active");
+    }
+
+    // Scroll into view
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    updateSearchInfo();
+  }
+
+  function nextMatch() {
+    if (searchMatches.length === 0) return;
+    goToMatch((currentMatchIndex + 1) % searchMatches.length);
+  }
+
+  function prevMatch() {
+    if (searchMatches.length === 0) return;
+    goToMatch((currentMatchIndex - 1 + searchMatches.length) % searchMatches.length);
+  }
+
+  // --- Copy ---
+  function copyPrettified() {
+    const pretty = JSON.stringify(jsonData, null, 2);
+    navigator.clipboard.writeText(pretty).then(function() {
+      showToast("Copied to clipboard");
+    }).catch(function() {
+      // Fallback
+      const textarea = document.createElement("textarea");
+      textarea.value = pretty;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      showToast("Copied to clipboard");
+    });
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    setTimeout(function() {
+      toast.classList.remove("show");
+    }, 2000);
+  }
+
+  // --- Render tree ---
+  var tree = document.getElementById("treeContainer");
+  var rootNode = buildTree(jsonData, null, 0, true, false);
+  tree.appendChild(rootNode);
+
+  // --- Event listeners ---
+  document.getElementById("searchInput").addEventListener("input", function(e) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function() {
+      performSearch(e.target.value.trim());
+    }, 200);
+  });
+
+  document.getElementById("searchInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (e.shiftKey) {
+        prevMatch();
+      } else {
+        nextMatch();
+      }
+    }
+    if (e.key === "Escape") {
+      e.target.value = "";
+      performSearch("");
+      e.target.blur();
+    }
+  });
+
+  document.getElementById("nextMatch").addEventListener("click", nextMatch);
+  document.getElementById("prevMatch").addEventListener("click", prevMatch);
+  document.getElementById("expandAll").addEventListener("click", expandAll);
+  document.getElementById("collapseAll").addEventListener("click", collapseAll);
+  document.getElementById("copyBtn").addEventListener("click", copyPrettified);
+
+  // Cmd+F focuses search
+  document.addEventListener("keydown", function(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "f") {
+      e.preventDefault();
+      document.getElementById("searchInput").focus();
+      document.getElementById("searchInput").select();
+    }
+  });
+
+  // Click on node line to toggle
+  tree.addEventListener("click", function(e) {
+    const line = e.target.closest(".node-line");
+    if (!line) return;
+    if (e.target.closest(".toggle")) return; // Already handled
+
+    const node = line.parentElement;
+    if (node && node.classList.contains("node")) {
+      const childContainer = node.querySelector(":scope > .children");
+      if (childContainer) {
+        toggleNode(node);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

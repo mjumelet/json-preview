@@ -1,0 +1,54 @@
+name: JSONPreview
+options:
+  bundleIdPrefix: com.mauricejumelet
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  JSONPreview:
+    type: application
+    platform: macOS
+    sources:
+      - path: JSONPreview
+        excludes:
+          - Info.plist
+    info:
+      path: JSONPreview/Info.plist
+      properties:
+        CFBundleDisplayName: JSON Preview
+        LSMinimumSystemVersion: "14.0"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mauricejumelet.JSONPreview
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_APP_SANDBOX: true
+        SWIFT_VERSION: "5.9"
+    dependencies:
+      - target: PreviewExtension
+        embed: true
+        link: false
+
+  PreviewExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: PreviewExtension
+        excludes:
+          - Info.plist
+      - path: Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mauricejumelet.JSONPreview.PreviewExtension
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_APP_SANDBOX: true
+        SWIFT_VERSION: "5.9"
+        INFOPLIST_FILE: PreviewExtension/Info.plist
+        GENERATE_INFOPLIST_FILE: false
